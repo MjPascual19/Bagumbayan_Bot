@@ -149,13 +149,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 25px;
+            padding: 15px;
             background: #f4f4f4;
         }
 
         .chat-container {
-            width: 780px;
-            height: 680px;
+            width: min(90vw, 750px);
+            height: min(80vh, 620px);
             background: white;
             border: 1px solid #aaa;
             border-radius: 18px;
@@ -166,7 +166,7 @@
         }
 
         .chat-header {
-            height: 95px;
+            height: 90px;
             border-bottom: 1px solid #999;
             display: flex;
             align-items: center;
@@ -179,15 +179,15 @@
 
         .chat-header h3 {
             color: #222;
-            font-size: 17px;
+            font-size: 16px;
             line-height: 22px;
         }
 
         .barangay-logo {
             position: absolute;
             right: 25px;
-            width: 60px;
-            height: 60px;
+            width: 58px;
+            height: 58px;
             border-radius: 50%;
             background: #ddd;
             border: 2px solid #aaa;
@@ -200,7 +200,7 @@
 
         .chat-box {
             flex: 1;
-            padding: 25px;
+            padding: 22px;
             overflow-y: auto;
             background: #fff;
             min-height: 0;
@@ -209,7 +209,7 @@
         .message-row {
             display: flex;
             align-items: flex-end;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         .message-row.user {
@@ -254,11 +254,11 @@
         }
 
         .input-area {
-            height: 75px;
+            height: 70px;
             border-top: 1px solid #999;
             display: flex;
             align-items: center;
-            padding: 15px 20px;
+            padding: 12px 18px;
             gap: 12px;
             background: white;
             flex-shrink: 0;
@@ -266,23 +266,24 @@
 
         .input-area input {
             flex: 1;
-            padding: 13px;
+            padding: 12px;
             border: none;
             outline: none;
             background: #c9c9cf;
             border-radius: 7px;
-            font-size: 15px;
+            font-size: 14px;
         }
 
         .send-btn {
-            width: 45px;
-            height: 45px;
+            width: 44px;
+            height: 44px;
             border: none;
             background: #2f2f68;
             color: white;
             border-radius: 8px;
             cursor: pointer;
             font-size: 20px;
+            flex-shrink: 0;
         }
 
         .send-btn:hover {
@@ -291,10 +292,10 @@
 
         /* Landing section */
         .landing {
-            width: 750px;
+            width: min(90vw, 750px);
             background: white;
             border-radius: 18px;
-            padding: 45px;
+            padding: 40px;
             text-align: center;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
@@ -302,7 +303,7 @@
         .landing h1 {
             color: #2f2f68;
             margin-bottom: 15px;
-            font-size: 32px;
+            font-size: 30px;
         }
 
         .landing p {
@@ -329,26 +330,149 @@
             display: none;
         }
 
+        /* For smaller laptop screens */
+        @media (max-height: 700px) {
+            .chat-container {
+                height: calc(100vh - 90px);
+            }
+
+            .chat-header {
+                height: 75px;
+            }
+
+            .chat-header h3 {
+                font-size: 14px;
+                line-height: 19px;
+            }
+
+            .barangay-logo {
+                width: 50px;
+                height: 50px;
+                right: 20px;
+            }
+
+            .chat-box {
+                padding: 18px;
+            }
+
+            .input-area {
+                height: 65px;
+                padding: 10px 15px;
+            }
+        }
+
+        /* Mobile responsive design */
         @media (max-width: 800px) {
-            .chat-container,
+            body {
+                height: 100dvh;
+                overflow: hidden;
+            }
+
+            .topbar {
+                height: 55px;
+                padding: 0 15px;
+            }
+
+            .menu-btn {
+                width: 30px;
+                height: 24px;
+                margin-right: 12px;
+            }
+
+            .menu-btn span {
+                height: 3.5px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .main {
+                margin-top: 55px;
+                height: calc(100dvh - 55px);
+                min-height: calc(100dvh - 55px);
+                padding: 10px;
+                align-items: center;
+            }
+
             .landing {
-                width: 95%;
+                width: 100%;
+                padding: 30px 20px;
+                border-radius: 14px;
+            }
+
+            .landing h1 {
+                font-size: 23px;
+                line-height: 30px;
+            }
+
+            .landing p {
+                font-size: 14px;
+                line-height: 22px;
             }
 
             .chat-container {
-                height: 85vh;
+                width: 100%;
+                height: calc(100dvh - 75px);
+                border-radius: 14px;
+            }
+
+            .chat-header {
+                height: 75px;
+                padding: 8px 15px;
+            }
+
+            .chat-header h3 {
+                font-size: 14px;
+                line-height: 19px;
             }
 
             .barangay-logo {
                 display: none;
             }
 
-            .message {
-                max-width: 85%;
+            .chat-box {
+                padding: 15px;
             }
 
-            .topbar h2 {
+            .message-row {
+                margin-bottom: 15px;
+            }
+
+            .bot-icon,
+            .user-icon {
+                width: 26px;
+                height: 26px;
+                font-size: 12px;
+            }
+
+            .message {
+                max-width: 82%;
+                font-size: 13px;
+                line-height: 19px;
+                padding: 9px 12px;
+            }
+
+            .input-area {
+                height: 65px;
+                padding: 10px;
+                gap: 8px;
+            }
+
+            .input-area input {
+                padding: 12px;
+                font-size: 14px;
+            }
+
+            .send-btn {
+                width: 42px;
+                height: 42px;
                 font-size: 18px;
+            }
+
+            .sidebar {
+                width: 245px;
+                left: -245px;
             }
         }
     </style>
