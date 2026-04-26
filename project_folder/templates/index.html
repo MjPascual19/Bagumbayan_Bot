@@ -299,9 +299,10 @@
 
         .message-row {
             display: flex;
-            align-items: flex-start;
+            align-items: flex-end;
             margin-bottom: 14px;
             width: 100%;
+            gap: 8px;
         }
 
         .message-row.user {
@@ -310,6 +311,30 @@
 
         .message-row.bot {
             justify-content: flex-start;
+        }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: bold;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .bot-avatar {
+            background: var(--main-blue);
+            color: white;
+        }
+
+        .user-avatar {
+            background: var(--light-blue);
+            color: #111;
+            border: 1px solid #9fc8f7;
         }
 
         .message {
@@ -331,11 +356,6 @@
             background: var(--light-blue);
             color: var(--text-dark);
             text-align: right;
-        }
-
-        .bot-label,
-        .user-label {
-            font-weight: bold;
         }
 
         .input-area {
@@ -490,10 +510,17 @@
 
             .message-row {
                 margin-bottom: 12px;
+                gap: 7px;
+            }
+
+            .avatar {
+                width: 30px;
+                height: 30px;
+                font-size: 14px;
             }
 
             .message {
-                max-width: 88%;
+                max-width: 82%;
                 font-size: 13px;
                 line-height: 20px;
                 padding: 11px 13px;
@@ -537,8 +564,14 @@
             }
 
             .message {
-                max-width: 90%;
+                max-width: 80%;
                 font-size: 12.5px;
+            }
+
+            .avatar {
+                width: 28px;
+                height: 28px;
+                font-size: 13px;
             }
 
             .send-btn {
@@ -623,8 +656,9 @@
 
             <div class="chat-box" id="chatBox">
                 <div class="message-row bot">
+                    <div class="avatar bot-avatar">🤖</div>
                     <div class="message">
-                        <span class="bot-label">Bot:</span> Hello! How can I help you today?
+                        Hello! How can I help you today?
                     </div>
                 </div>
             </div>
@@ -680,13 +714,15 @@
             if (sender === "user") {
                 row.innerHTML = `
                     <div class="message">
-                        <span class="user-label">You:</span> ${message}
+                        ${message}
                     </div>
+                    <div class="avatar user-avatar">👤</div>
                 `;
             } else {
                 row.innerHTML = `
+                    <div class="avatar bot-avatar">🤖</div>
                     <div class="message">
-                        <span class="bot-label">Bot:</span> ${message}
+                        ${message}
                     </div>
                 `;
             }
