@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barangay Chatbot</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f4f4;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Top bar */
+        .topbar {
+            width: 100%;
+            height: 60px;
+            background: white;
+            border-bottom: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+        }
+
+        .menu-btn {
+            width: 35px;
+            height: 28px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            margin-right: 15px;
+        }
+
+        .menu-btn span {
+            display: block;
+            height: 4px;
+            width: 100%;
+            background: #2f2f68;
+            border-radius: 5px;
+        }
+
+        .topbar h2 {
+            color: #2f2f68;
+            font-size: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -260px;
+            width: 260px;
+            height: 100vh;
+            background: #2f2f68;
+            color: white;
+            z-index: 200;
+            transition: 0.3s ease;
+            padding: 20px;
+        }
+
+        .sidebar.active {
+            left: 0;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .sidebar-header .logo {
+            width: 40px;
+            height: 40px;
+            background: #00aaff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .sidebar-header h3 {
+            font-size: 16px;
+            line-height: 20px;
+        }
+
+        .close-btn {
+            margin-left: auto;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        .sidebar p {
+            font-size: 12px;
+            color: #cfcfcf;
+            margin-bottom: 15px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 12px 5px;
+            font-size: 15px;
+            border-radius: 5px;
+        }
+
+        .sidebar a:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* Dark overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 150;
+            display: none;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        /* Main content */
+        .main {
+            margin-top: 60px;
+            min-height: calc(100vh - 60px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+            background: #f4f4f4;
+        }
+
+        .chat-container {
+            width: 780px;
+            height: 680px;
+            background: white;
+            border: 1px solid #aaa;
+            border-radius: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            height: 95px;
+            border-bottom: 1px solid #999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            text-align: center;
+            padding: 10px;
+            flex-shrink: 0;
+        }
+
+        .chat-header h3 {
+            color: #222;
+            font-size: 17px;
+            line-height: 22px;
+        }
+
+        .barangay-logo {
+            position: absolute;
+            right: 25px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #ddd;
+            border: 2px solid #aaa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #333;
+        }
+
+        .chat-box {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            background: #fff;
+            min-height: 0;
+        }
+
+        .message-row {
+            display: flex;
+            align-items: flex-end;
+            margin-bottom: 20px;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .bot-icon,
+        .user-icon {
+            width: 28px;
+            height: 28px;
+            background: #111;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .bot-icon {
+            margin-right: 10px;
+        }
+
+        .user-icon {
+            margin-left: 10px;
+        }
+
+        .message {
+            max-width: 75%;
+            background: #2f2f68;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 7px;
+            font-size: 14px;
+            line-height: 20px;
+            word-wrap: break-word;
+        }
+
+        .user .message {
+            background: #2f2f68;
+        }
+
+        .input-area {
+            height: 75px;
+            border-top: 1px solid #999;
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            gap: 12px;
+            background: white;
+            flex-shrink: 0;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 13px;
+            border: none;
+            outline: none;
+            background: #c9c9cf;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            border: none;
+            background: #2f2f68;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 20px;
+        }
+
+        .send-btn:hover {
+            background: #242455;
+        }
+
+        /* Landing section */
+        .landing {
+            width: 750px;
+            background: white;
+            border-radius: 18px;
+            padding: 45px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .landing h1 {
+            color: #2f2f68;
+            margin-bottom: 15px;
+            font-size: 32px;
+        }
+
+        .landing p {
+            color: #555;
+            margin-bottom: 25px;
+            line-height: 25px;
+        }
+
+        .start-btn {
+            background: #2f2f68;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .start-btn:hover {
+            background: #242455;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 800px) {
+            .chat-container,
+            .landing {
+                width: 95%;
+            }
+
+            .chat-container {
+                height: 85vh;
+            }
+
+            .barangay-logo {
+                display: none;
+            }
+
+            .message {
+                max-width: 85%;
+            }
+
+            .topbar h2 {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Top Bar -->
+    <div class="topbar">
+        <div class="menu-btn" onclick="openSidebar()">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <h2>Barangay Chatbot</h2>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">AI</div>
+            <h3>Chatbot<br>Assistance</h3>
+            <div class="close-btn" onclick="closeSidebar()">×</div>
+        </div>
+
+        <p>MAIN MENU</p>
+        <a href="#" onclick="showLanding()">🏠 Home</a>
+        <a href="#" onclick="showChat()">💬 Chatbot</a>
+        <a href="#">👤 Admin</a>
+        <a href="#">ℹ️ About</a>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+    <!-- Main Area -->
+    <div class="main">
+
+        <!-- Landing Page -->
+        <div class="landing" id="landingPage">
+            <h1>Welcome to Barangay Pequeño's Chatbot System</h1>
+            <p>
+                This chatbot helps residents ask about barangay services,
+                requirements, schedules, announcements, and other public assistance.
+            </p>
+            <button class="start-btn" onclick="showChat()">Start Chat</button>
+        </div>
+
+        <!-- Chat Page -->
+        <div class="chat-container hidden" id="chatPage">
+            <div class="chat-header">
+                <h3>Welcome to Barangay Pequeño's<br>Chatbot System</h3>
+                <div class="barangay-logo">LOGO</div>
+            </div>
+
+            <div class="chat-box" id="chatBox">
+                <div class="message-row">
+                    <div class="bot-icon">🤖</div>
+                    <div class="message">How can we help you today?</div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input 
+                    type="text" 
+                    id="userInput" 
+                    placeholder="Type your message here..." 
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button class="send-btn" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function openSidebar() {
+            document.getElementById("sidebar").classList.add("active");
+            document.getElementById("overlay").classList.add("active");
+        }
+
+        function closeSidebar() {
+            document.getElementById("sidebar").classList.remove("active");
+            document.getElementById("overlay").classList.remove("active");
+        }
+
+        function showChat() {
+            document.getElementById("landingPage").classList.add("hidden");
+            document.getElementById("chatPage").classList.remove("hidden");
+            closeSidebar();
+        }
+
+        function showLanding() {
+            document.getElementById("chatPage").classList.add("hidden");
+            document.getElementById("landingPage").classList.remove("hidden");
+            closeSidebar();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === "Enter") {
+                sendMessage();
+            }
+        }
+
+        function addMessage(message, sender) {
+            const chatBox = document.getElementById("chatBox");
+
+            const row = document.createElement("div");
+            row.classList.add("message-row");
+
+            if (sender === "user") {
+                row.classList.add("user");
+                row.innerHTML = `
+                    <div class="message">${message}</div>
+                    <div class="user-icon">👤</div>
+                `;
+            } else {
+                row.innerHTML = `
+                    <div class="bot-icon">🤖</div>
+                    <div class="message">${message}</div>
+                `;
+            }
+
+            chatBox.appendChild(row);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById("userInput");
+            const message = input.value.trim();
+
+            if (message === "") {
+                return;
+            }
+
+            addMessage(message, "user");
+            input.value = "";
+
+            fetch("/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(response => response.json())
+            .then(data => {
+                addMessage(data.reply, "bot");
+            })
+            .catch(error => {
+                addMessage("Error: Cannot connect to the server.", "bot");
+            });
+        }
+    </script>
+
+</body>
+</html>
