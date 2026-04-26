@@ -1,10 +1,11 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, session
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.tree import DecisionTreeClassifier
 from difflib import get_close_matches
 
 app = Flask(__name__)
+app.secret_key = "barangay_chatbot_secret_key"
 
 # Training data: (sample message, intent)
 training_data = [
@@ -55,10 +56,26 @@ training_data = [
     ("barangay certification requirements", "certificate"),
     ("how to request barangay certification", "certificate"),
 
-    # Schedule
+    # Barangay Blotter
+    ("how to blotter", "blotter"),
+    ("how to file a blotter", "blotter"),
+    ("how can i file a blotter", "blotter"),
+    ("barangay blotter", "blotter"),
+    ("file a barangay blotter", "blotter"),
+    ("requirements for blotter", "blotter"),
+    ("what do i need for blotter", "blotter"),
+    ("i want to report an incident", "blotter"),
+    ("report incident", "blotter"),
+    ("report an incident", "blotter"),
+    ("incident report", "blotter"),
+    ("how to report incident in barangay", "blotter"),
+
+    # Schedule / Office Hours
     ("what is the office schedule", "schedule"),
     ("when is the barangay open", "schedule"),
     ("office hours", "schedule"),
+    ("office hrs", "schedule"),
+    ("office hour", "schedule"),
     ("what time does the office open", "schedule"),
     ("barangay office schedule", "schedule"),
     ("what time does the office close", "schedule"),
@@ -93,7 +110,7 @@ training_data = [
     ("goodbye", "goodbye"),
     ("see you", "goodbye"),
 
-    #Okay
+    # Okay
     ("okay", "okay"),
     ("ok", "okay"),
 ]
@@ -103,8 +120,8 @@ responses = {
     "greeting": "Hello! Welcome to the Barangay Chatbot. How can I help you?",
 
     "inquiry": (
-        "You can inquire about barangay clearance, barangay certificate, schedule, "
-        "services, and announcements. Please type your question so I can assist you."
+        "You can inquire about barangay clearance, barangay certificate, barangay blotter, "
+        "schedule, services, and announcements. Please type your question so I can assist you."
     ),
 
     "clearance": (
@@ -127,12 +144,21 @@ responses = {
         "Additional requirements may be needed depending on the type of certificate."
     ),
 
+    "blotter": (
+        "To file a barangay blotter, you may visit the barangay office and report the incident.<br>"
+        "Please bring a valid ID and provide the complete details of the incident, such as:<br>"
+        "1. Date and time of the incident<br>"
+        "2. Location of the incident<br>"
+        "3. Persons involved<br>"
+        "4. Clear statement of what happened"
+    ),
+
     "requirements": (
         "You asked about requirements. Please choose one:<br><br>"
         "1. Barangay Clearance Requirements<br>"
-        "2. Barangay Certificate Requirements<br><br>"
-        "You can type: <b>barangay clearance requirements</b> or "
-        "<b>barangay certificate requirements</b>."
+        "2. Barangay Certificate Requirements<br>"
+        "3. Barangay Blotter Requirements<br><br>"
+        "Please type <b>1</b>, <b>2</b>, or <b>3</b>."
     ),
 
     "schedule": "The barangay office is open from Monday to Friday, 8:00 AM to 5:00 PM.",
@@ -144,13 +170,10 @@ responses = {
 
     "services": (
         "The barangay offers services such as barangay clearance, barangay certificate, "
-        "certification, announcements, and other public assistance."
+        "barangay blotter, certification, announcements, and other public assistance."
     ),
 
-    "okay": (
-        "Okay! If you have any more questions, feel free to ask."
-    ),
-
+    "okay": "Okay! If you have any more questions, feel free to ask.",
     "thanks": "You're welcome!",
     "goodbye": "Goodbye! Have a nice day."
 }
@@ -161,15 +184,15 @@ suggestion_questions = {
     "clearance": "What are the requirements for barangay clearance?",
     "clearance_validity": "How long is a Barangay Clearance valid?",
     "certificate": "What are the requirements for barangay certificate?",
-    "schedule": "What is the office schedule?",
+    "blotter": "How to file a barangay blotter?",
+    "schedule": "Office hours?",
     "announcements": "What are the announcements?",
     "services": "What services are available?"
 }
 
-# Default fallback response
 fallback_response = (
     "Sorry, I did not understand your question. "
-    "Please rephrase it. I can help with clearance, certificate, inquiry, schedule, services, and announcements."
+    "Please rephrase it. I can help with clearance, certificate, blotter, inquiry, schedule, services, and announcements, or you can visit the barangay hall for further assistance."
 )
 
 # Prepare training data
@@ -189,14 +212,36 @@ dt_model = DecisionTreeClassifier(random_state=42)
 dt_model.fit(X, labels)
 
 
+def clear_pending():
+    session.pop("pending_intent", None)
+    session.pop("pending_options", None)
+
+
 def get_suggestions(user_input):
     user_input = user_input.lower().strip()
 
     if user_input == "what":
-        suggestions = "<br>".join(suggestion_questions.values())
+        session["pending_options"] = {
+            "1": "inquiry",
+            "2": "clearance",
+            "3": "clearance_validity",
+            "4": "certificate",
+            "5": "blotter",
+            "6": "schedule",
+            "7": "announcements",
+            "8": "services"
+        }
+
         return (
-            "Sorry, I did not understand what you mean. "
-            "Did you mean:<br><br>" + suggestions
+            "Sorry, I did not understand what you mean. Please choose one:<br><br>"
+            "1. How can I inquire about barangay services?<br>"
+            "2. What are the requirements for barangay clearance?<br>"
+            "3. How long is a Barangay Clearance valid?<br>"
+            "4. What are the requirements for barangay certificate?<br>"
+            "5. How to file a barangay blotter?<br>"
+            "6. Office hours?<br>"
+            "7. What are the announcements?<br>"
+            "8. What services are available?<br><br>"
         )
 
     return None
@@ -209,7 +254,16 @@ def get_keyword_intent(user_input):
     if "inquire" in user_input or "inquiry" in user_input or "question" in user_input:
         return "inquiry"
 
-    # Barangay clearance validity must be checked before general clearance
+    # Blotter
+    if (
+        "blotter" in user_input
+        or "incident report" in user_input
+        or "report incident" in user_input
+        or "report an incident" in user_input
+    ):
+        return "blotter"
+
+    # Clearance validity
     if (
         ("how long" in user_input and "clearance" in user_input)
         or ("validity" in user_input and "clearance" in user_input)
@@ -219,7 +273,7 @@ def get_keyword_intent(user_input):
     ):
         return "clearance_validity"
 
-    # General requirements question
+    # General requirements
     if "requirement" in user_input or "requirements" in user_input:
         if "certificate" in user_input or "certification" in user_input:
             return "certificate"
@@ -227,7 +281,15 @@ def get_keyword_intent(user_input):
         if "clearance" in user_input:
             return "clearance"
 
-        # If user only says "what are the requirements"
+        if "blotter" in user_input:
+            return "blotter"
+
+        session["pending_options"] = {
+            "1": "clearance",
+            "2": "certificate",
+            "3": "blotter"
+        }
+
         return "requirements"
 
     if "certificate" in user_input or "certification" in user_input:
@@ -240,6 +302,7 @@ def get_keyword_intent(user_input):
         "schedule" in user_input
         or "office hour" in user_input
         or "office hours" in user_input
+        or "office hrs" in user_input
         or "open" in user_input
         or "close" in user_input
     ):
@@ -264,14 +327,14 @@ def get_typo_suggestion(user_input):
 
     possible_questions = [
         text.lower() for text, intent in training_data
-        if intent not in ["greeting", "thanks", "goodbye"]
+        if intent not in ["greeting", "thanks", "goodbye", "okay"]
     ]
 
     matches = get_close_matches(
         user_input,
         possible_questions,
         n=1,
-        cutoff=0.75
+        cutoff=0.70
     )
 
     if matches and user_input != matches[0]:
@@ -284,6 +347,8 @@ def get_typo_suggestion(user_input):
                 break
 
         if matched_intent:
+            session["pending_intent"] = matched_intent
+
             return (
                 "Sorry, I did not understand your question clearly. "
                 "Did you mean:<br><br>"
@@ -296,25 +361,58 @@ def get_typo_suggestion(user_input):
 def get_bot_reply(user_input):
     user_input = user_input.lower().strip()
 
-    # Direct checks for common short messages
     greetings = ["hello", "hi", "hey", "good morning", "good afternoon"]
     thanks_words = ["thanks", "thank you", "thank you so much", "thank", "thx", "ty"]
     goodbye_words = ["bye", "goodbye", "see you"]
-    okay_words = ["okay", "ok", "oki", "okie", "alright"]
+    okay_words = ["okay", "ok", "oki", "okie", "alright", "sige"]
+    yes_words = ["yes", "yeah", "yup", "oo", "opo"]
+    no_words = ["no", "nope", "hindi"]
 
+    # If bot gave multiple choices, user must choose number
+    pending_options = session.get("pending_options")
+    if pending_options:
+        if user_input in pending_options:
+            selected_intent = pending_options[user_input]
+            clear_pending()
+            return responses.get(selected_intent, fallback_response)
+
+        if user_input in yes_words:
+            return "Please choose a number from the options shown."
+
+        if user_input in no_words:
+            clear_pending()
+            return "Okay. Please rephrase your question so I can understand it better."
+
+    # If bot gave one suggestion, yes should continue
+    pending_intent = session.get("pending_intent")
+    if pending_intent:
+        if user_input in yes_words:
+            selected_intent = pending_intent
+            clear_pending()
+            return responses.get(selected_intent, fallback_response)
+
+        if user_input in no_words:
+            clear_pending()
+            return "Okay. Please rephrase your question so I can understand it better."
+
+    # Direct checks
     if user_input in greetings:
+        clear_pending()
         return responses["greeting"]
 
     if user_input in thanks_words:
+        clear_pending()
         return responses["thanks"]
 
     if user_input in goodbye_words:
+        clear_pending()
         return responses["goodbye"]
 
     if user_input in okay_words:
+        clear_pending()
         return responses["okay"]
 
-    # If input is too short and not a valid direct word
+    # If input is too short and not valid direct word
     if len(user_input) < 3:
         return fallback_response
 
@@ -323,16 +421,17 @@ def get_bot_reply(user_input):
     if suggestion_reply:
         return suggestion_reply
 
-    # Convert user input to vector first
     user_vector = vectorizer.transform([user_input])
 
-    # If user typed random text like "asd", check if it has known words
+    # If user typed random text like "asd"
     if user_vector.nnz == 0:
         return fallback_response
 
     # Keyword-based direct response
     keyword_intent = get_keyword_intent(user_input)
     if keyword_intent:
+        if keyword_intent != "requirements":
+            clear_pending()
         return responses.get(keyword_intent, fallback_response)
 
     # Naive Bayes prediction
@@ -354,12 +453,12 @@ def get_bot_reply(user_input):
     # Decision Tree prediction
     dt_intent = dt_model.predict(user_vector)[0]
 
-    # Hybrid decision
     if nb_intent == dt_intent:
         final_intent = nb_intent
     else:
         final_intent = nb_intent
 
+    clear_pending()
     return responses.get(final_intent, fallback_response)
 
 
